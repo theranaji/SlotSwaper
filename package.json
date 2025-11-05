@@ -1,15 +1,17 @@
 {
-  "name": "slotswapper",
+  "name": "slotswapper-assignment",
   "version": "1.0.0",
-  "description": "Peer-to-peer time-slot scheduling application",
-  "main": "server/index.js",
+  "description": "Simple peer-to-peer time-slot scheduling application",
+  "main": "simple-server.js",
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "cd server && npm run dev",
+    "server": "node simple-server.js",
     "client": "cd client && npm start",
-    "install-all": "npm install && cd server && npm install && cd ../client && npm install"
+    "install": "npm install && cd client && npm install"
   },
-  "devDependencies": {
-    "concurrently": "^7.6.0"
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
   }
 }
