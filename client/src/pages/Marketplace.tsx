@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Event } from '../types';
-import { swapsAPI, eventsAPI } from '../services/api';
+import axios from 'axios';
+
+const api = axios.create({ baseURL: 'http://localhost:5000/api' });
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 const Marketplace: React.FC = () => {
-  const [availableSlots, setAvailableSlots] = useState<Event[]>([]);
-  const [mySwappableSlots, setMySwappableSlots] = useState<Event[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<Event | null>(null);
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [mySwappableSlots, setMySwappableSlots] = useState([]);
+  const [selectedSlot, setSelectedSlot] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
@@ -15,7 +21,7 @@ const Marketplace: React.FC = () => {
 
   const fetchAvailableSlots = async () => {
     try {
-      const response = await swapsAPI.getSwappableSlots();
+      const response = await api.get('/swappable-slots');
       setAvailableSlots(response.data);
     } catch (error) {
       console.error('Failed to fetch available slots:', error);
@@ -24,23 +30,23 @@ const Marketplace: React.FC = () => {
 
   const fetchMySwappableSlots = async () => {
     try {
-      const response = await eventsAPI.getEvents();
+      const response = await api.get('/events');
       setMySwappableSlots(response.data.filter(event => event.status === 'SWAPPABLE'));
     } catch (error) {
       console.error('Failed to fetch my swappable slots:', error);
     }
   };
 
-  const handleRequestSwap = (slot: Event) => {
+  const handleRequestSwap = (slot) => {
     setSelectedSlot(slot);
     setShowModal(true);
   };
 
-  const handleSwapRequest = async (mySlotId: number) => {
+  const handleSwapRequest = async (mySlotId) => {
     if (!selectedSlot) return;
 
     try {
-      await swapsAPI.requestSwap(mySlotId, selectedSlot.id);
+      await api.post('/swap-request', { mySlotId, theirSlotId: selectedSlot.id });
       setShowModal(false);
       setSelectedSlot(null);
       fetchAvailableSlots();

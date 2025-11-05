@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Event } from '../types';
-import { eventsAPI } from '../services/api';
+import axios from 'axios';
+
+const api = axios.create({ baseURL: 'http://localhost:5000/api' });
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 const Dashboard: React.FC = () => {
-  const [events, setEvents] = useState<Event[]>([]);
+  const [events, setEvents] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -16,7 +22,7 @@ const Dashboard: React.FC = () => {
 
   const fetchEvents = async () => {
     try {
-      const response = await eventsAPI.getEvents();
+      const response = await api.get('/events');
       setEvents(response.data);
     } catch (error) {
       console.error('Failed to fetch events:', error);
@@ -28,7 +34,7 @@ const Dashboard: React.FC = () => {
     setLoading(true);
 
     try {
-      await eventsAPI.createEvent(title, startTime, endTime);
+      await api.post('/events', { title, startTime, endTime });
       setTitle('');
       setStartTime('');
       setEndTime('');
@@ -41,9 +47,9 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleStatusChange = async (eventId: number, newStatus: string) => {
+  const handleStatusChange = async (eventId, newStatus) => {
     try {
-      await eventsAPI.updateEvent(eventId, { status: newStatus as any });
+      await api.put(`/events/${eventId}`, { status: newStatus });
       fetchEvents();
     } catch (error) {
       console.error('Failed to update event:', error);

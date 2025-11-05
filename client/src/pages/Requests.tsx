@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { SwapRequest } from '../types';
-import { swapsAPI } from '../services/api';
+import axios from 'axios';
+
+const api = axios.create({ baseURL: 'http://localhost:5000/api' });
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 const Requests: React.FC = () => {
-  const [incomingRequests, setIncomingRequests] = useState<SwapRequest[]>([]);
-  const [outgoingRequests, setOutgoingRequests] = useState<SwapRequest[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState([]);
+  const [outgoingRequests, setOutgoingRequests] = useState([]);
 
   useEffect(() => {
     fetchRequests();
@@ -12,7 +18,7 @@ const Requests: React.FC = () => {
 
   const fetchRequests = async () => {
     try {
-      const response = await swapsAPI.getSwapRequests();
+      const response = await api.get('/requests');
       setIncomingRequests(response.data.incoming);
       setOutgoingRequests(response.data.outgoing);
     } catch (error) {
@@ -20,9 +26,9 @@ const Requests: React.FC = () => {
     }
   };
 
-  const handleResponse = async (requestId: number, accepted: boolean) => {
+  const handleResponse = async (requestId, accepted) => {
     try {
-      await swapsAPI.respondToSwap(requestId, accepted);
+      await api.post(`/swap-response/${requestId}`, { accepted });
       fetchRequests();
       alert(accepted ? 'Swap accepted!' : 'Swap rejected!');
     } catch (error) {
